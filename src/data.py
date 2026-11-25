@@ -37,8 +37,9 @@ def load_text(num_articles: int, revision: str) -> str:
     )
 
     artikel = []
-    for nomor, row in enumerate(dataset, start=1):
-        if nomor > num_articles:
+    artikel_valid = 0
+    for row in dataset:
+        if artikel_valid >= num_articles:
             break
 
         text = row.get("text")
@@ -53,6 +54,7 @@ def load_text(num_articles: int, revision: str) -> str:
 
         if baris_rapi:
             artikel.append("\n".join(baris_rapi))
+            artikel_valid += 1
 
     if not artikel:
         raise ValueError("Tidak ada artikel teks yang dapat diproses")
@@ -250,17 +252,16 @@ def get_batch(split: str):
         (_batch_size,),
         dtype=torch.long,
         generator=rng,
+        device=data.device,
     )
 
-    x_list = []
-    y_list = []
-    for start in starts:
-        start = int(start.item())
-        x_list.append(data[start:start + _block_size])
-        y_list.append(data[start + 1:start + _block_size + 1])
+    # starts: (B,). arange(T): (T,), windows: (B,T).
+    offsets = torch.arange(_block_size, dtype=torch.long, device=data.device)
+    windows = starts[:, None] + offsets[None, :]
 
-    x = torch.stack(x_list)
-    y = torch.stack(y_list)
+    # data[windows]: (B,T); data[windows + 1]: (B,T).
+    x = data[windows]
+    y = data[windows + 1]
 
     target_device = torch.device(_device)
     return x.to(target_device), y.to(target_device)

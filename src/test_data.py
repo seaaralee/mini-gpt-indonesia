@@ -13,7 +13,7 @@ import torch
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from config import GPTConfig, TrainConfig
-from data import CharTokenizer, get_batch, prepare_data
+from data import CharTokenizer, get_batch, load_text, prepare_data
 
 
 def test_min_freq_empat_dan_lima():
@@ -98,3 +98,27 @@ def test_generator_val_tidak_mengubah_urutan_train():
     train_dengan_val, _ = get_batch("train")
 
     assert torch.equal(train_pertama, train_dengan_val)
+
+
+def test_load_text_mengabaikan_artikel_kosong(monkeypatch):
+    import datasets
+
+    rows = iter([
+        {"text": "Artikel satu"},
+        {"text": "   "},
+        {"text": "Artikel dua"},
+        {"text": "Artikel tiga"},
+    ])
+
+    def dummy_load_dataset(*args, **kwargs):
+        assert kwargs["streaming"] is True
+        assert kwargs["revision"] == "dummy-revision"
+        return rows
+
+    monkeypatch.setattr(datasets, "load_dataset", dummy_load_dataset)
+
+    teks = load_text(num_articles=3, revision="dummy-revision")
+
+    assert "Artikel satu" in teks
+    assert "Artikel dua" in teks
+    assert "Artikel tiga" in teks
