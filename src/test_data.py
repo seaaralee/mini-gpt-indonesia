@@ -8,10 +8,12 @@ import sys
 from pathlib import Path
 
 import pytest
+import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from data import CharTokenizer
+from config import GPTConfig, TrainConfig
+from data import CharTokenizer, get_batch, prepare_data
 
 
 def test_min_freq_empat_dan_lima():
@@ -42,3 +44,42 @@ def test_round_trip_save_load_dan_karakter_asing(tmp_path):
     assert tokenizer_loaded.itos == tokenizer.itos
     assert tokenizer_loaded.stoi == tokenizer.stoi
     assert tokenizer_loaded.vocab_size == tokenizer.vocab_size
+
+
+def test_prepare_data_dan_get_batch_dummy():
+    train_text = "a" * 150 + "b" * 150
+    karakter_val = "Z"
+    teks_dummy = train_text + karakter_val * 30
+
+    train_config = TrainConfig(
+        batch_size=4,
+        seed=42,
+        device="cpu",
+    )
+    model_config = GPTConfig(
+        vocab_size=0,
+        block_size=8,
+        n_layer=1,
+        n_head=1,
+        n_embd=4,
+    )
+
+    tokenizer = prepare_data(teks_dummy, train_config, model_config, val_fraction=0.1)
+
+    # Z hanya ada di val, jadi tidak boleh dimuat oleh vocab berbasis train.
+    assert "Z" not in tokenizer.stoi
+
+    x, y = get_batch("train")
+
+    assert x.dtype == torch.long
+    assert y.dtype == torch.long
+    assert x.shape == y.shape == (4, 8)
+    assert torch.equal(y[:, :-1], x[:, 1:])
+    assert bool(torch.all(x < tokenizer.vocab_size))
+    assert bool(torch.all(y < tokenizer.vocab_size))
+
+    x_val, y_val = get_batch("val")
+    assert x_val.shape == y_val.shape == (4, 8)
+    assert torch.equal(y_val[:, :-1], x_val[:, 1:])
+    assert bool(torch.all(x_val < tokenizer.vocab_size))
+    assert bool(torch.all(y_val < tokenizer.vocab_size))

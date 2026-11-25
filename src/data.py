@@ -5,6 +5,13 @@ from collections import Counter
 from pathlib import Path
 from typing import Iterable, Union
 
+import torch
+
+try:
+    from .config import GPTConfig, TrainConfig
+except ImportError:
+    from config import GPTConfig, TrainConfig
+
 
 def load_text(num_articles: int, revision: str) -> str:
     """Memuat N artikel pertama dan menggabungkan kolom ``text`` menjadi satu string."""
@@ -149,3 +156,106 @@ class CharTokenizer:
             for index, character in enumerate(characters)
         }
         return tokenizer
+
+
+# Tensor disimpan di module level agar get_batch(split) tetap sederhana sesuai
+# kontrak. Karakter dirender sebagai ID Long (int64), dengan bentuk 1D di sini.
+train_data: torch.Tensor | None = None
+val_data: torch.Tensor | None = None
+_tokenizer: CharTokenizer | None = None
+_batch_size = 64
+_block_size = 128
+_seed = 42
+_device = "cpu"
+_rng: torch.Generator | None = None
+
+
+def prepare_data(
+    text: str,
+    train_config: TrainConfig,
+    model_config: GPTConfig,
+    val_fraction: float = 0.1,
+) -> CharTokenizer:
+    """Membagi teks, membangun tokenizer dari train, dan menyimpan tensor 1D."""
+    global train_data, val_data, _tokenizer
+    global _batch_size, _block_size, _seed, _device, _rng
+
+    if not isinstance(text, str):
+        raise TypeError("text harus bertipe str")
+    if not text:
+        raise ValueError("text tidak boleh kosong")
+    if not 0.0 < val_fraction < 1.0:
+        raise ValueError("val_fraction harus di antara 0 dan 1")
+
+    train_chars = int(len(text) * (1.0 - val_fraction))
+    train_chars = max(1, min(train_chars, len(text) - 1))
+
+    train_text = text[:train_chars]
+    val_text = text[train_chars:]
+
+    tokenizer = CharTokenizer(train_text, min_freq=5)
+
+    train_ids = tokenizer.encode(train_text)
+    val_ids = tokenizer.encode(val_text)
+
+    train_data = torch.tensor(train_ids, dtype=torch.long)
+    val_data = torch.tensor(val_ids, dtype=torch.long)
+
+    _tokenizer = tokenizer
+    _batch_size = train_config.batch_size
+    _block_size = model_config.block_size
+    _seed = train_config.seed
+    _device = train_config.device
+    _rng = torch.Generator().manual_seed(_seed)
+
+    needed = _block_size + 1
+    if train_data.numel() < needed:
+        raise ValueError(
+            f"Data train terlalu pendek: {_train_shape_len(train_data)} karakter, "
+            f"minimal {needed} karakter untuk block_size={_block_size}"
+        )
+    if val_data.numel() < needed:
+        raise ValueError(
+            f"Data val terlalu pendek: {_train_shape_len(val_data)} karakter, "
+            f"minimal {needed} karakter untuk block_size={_block_size}"
+        )
+
+    return tokenizer
+
+
+def _train_shape_len(data: torch.Tensor) -> int:
+    """Mengembalikan panjang tensor 1D untuk pesan error."""
+    return data.numel()
+
+
+def get_batch(split: str):
+    """Mengambil batch acak x,y dengan shape (B,T)."""
+    if split not in ("train", "val"):
+        raise ValueError("split harus 'train' atau 'val'")
+    if train_data is None or val_data is None or _rng is None:
+        raise RuntimeError("Data belum disiapkan. Panggil prepare_data(...) dahulu.")
+
+    data = train_data if split == "train" else val_data
+
+    # B posisi start acak; rentang [0, len(data)-T-1].
+    jumlah_start = data.numel() - _block_size
+    starts = torch.randint(
+        0,
+        jumlah_start,
+        ( _batch_size,),
+        dtype=torch.long,
+        generator=_rng,
+    )
+
+    x_list = []
+    y_list = []
+    for start in starts:
+        start = int(start.item())
+        x_list.append(data[start:start + _block_size])
+        y_list.append(data[start + 1:start + _block_size + 1])
+
+    x = torch.stack(x_list)
+    y = torch.stack(y_list)
+
+    target_device = torch.device(_device)
+    return x.to(target_device), y.to(target_device)
