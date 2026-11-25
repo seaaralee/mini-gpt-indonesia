@@ -83,3 +83,18 @@ def test_prepare_data_dan_get_batch_dummy():
     assert torch.equal(y_val[:, :-1], x_val[:, 1:])
     assert bool(torch.all(x_val < tokenizer.vocab_size))
     assert bool(torch.all(y_val < tokenizer.vocab_size))
+
+
+def test_generator_val_tidak_mengubah_urutan_train():
+    teks_dummy = "a" * 150 + "b" * 150 + "Z" * 30
+    train_config = TrainConfig(batch_size=4, seed=123, device="cpu")
+    model_config = GPTConfig(vocab_size=0, block_size=8, n_head=1, n_embd=4)
+
+    prepare_data(teks_dummy, train_config, model_config, val_fraction=0.1)
+    train_pertama, _ = get_batch("train")
+
+    prepare_data(teks_dummy, train_config, model_config, val_fraction=0.1)
+    get_batch("val")
+    train_dengan_val, _ = get_batch("train")
+
+    assert torch.equal(train_pertama, train_dengan_val)

@@ -167,7 +167,8 @@ _batch_size = 64
 _block_size = 128
 _seed = 42
 _device = "cpu"
-_rng: torch.Generator | None = None
+_train_rng: torch.Generator | None = None
+_val_rng: torch.Generator | None = None
 
 
 def prepare_data(
@@ -178,7 +179,7 @@ def prepare_data(
 ) -> CharTokenizer:
     """Membagi teks, membangun tokenizer dari train, dan menyimpan tensor 1D."""
     global train_data, val_data, _tokenizer
-    global _batch_size, _block_size, _seed, _device, _rng
+    global _batch_size, _block_size, _seed, _device, _train_rng, _val_rng
 
     if not isinstance(text, str):
         raise TypeError("text harus bertipe str")
@@ -198,53 +199,57 @@ def prepare_data(
     train_ids = tokenizer.encode(train_text)
     val_ids = tokenizer.encode(val_text)
 
-    train_data = torch.tensor(train_ids, dtype=torch.long)
-    val_data = torch.tensor(val_ids, dtype=torch.long)
+    new_train_data = torch.tensor(train_ids, dtype=torch.long)
+    new_val_data = torch.tensor(val_ids, dtype=torch.long)
 
+    block_size = model_config.block_size
+    needed = block_size + 1
+    if new_train_data.numel() < needed:
+        raise ValueError(
+            f"Data train terlalu pendek: {new_train_data.numel()} karakter, "
+            f"minimal {needed} karakter untuk block_size={block_size}"
+        )
+    if new_val_data.numel() < needed:
+        raise ValueError(
+            f"Data val terlalu pendek: {new_val_data.numel()} karakter, "
+            f"minimal {needed} karakter untuk block_size={block_size}"
+        )
+
+    seed = train_config.seed
+
+    train_data = new_train_data
+    val_data = new_val_data
     _tokenizer = tokenizer
     _batch_size = train_config.batch_size
-    _block_size = model_config.block_size
-    _seed = train_config.seed
+    _block_size = block_size
+    _seed = seed
     _device = train_config.device
-    _rng = torch.Generator().manual_seed(_seed)
-
-    needed = _block_size + 1
-    if train_data.numel() < needed:
-        raise ValueError(
-            f"Data train terlalu pendek: {_train_shape_len(train_data)} karakter, "
-            f"minimal {needed} karakter untuk block_size={_block_size}"
-        )
-    if val_data.numel() < needed:
-        raise ValueError(
-            f"Data val terlalu pendek: {_train_shape_len(val_data)} karakter, "
-            f"minimal {needed} karakter untuk block_size={_block_size}"
-        )
+    _train_rng = torch.Generator().manual_seed(seed)
+    _val_rng = torch.Generator().manual_seed(seed + 1)
 
     return tokenizer
-
-
-def _train_shape_len(data: torch.Tensor) -> int:
-    """Mengembalikan panjang tensor 1D untuk pesan error."""
-    return data.numel()
 
 
 def get_batch(split: str):
     """Mengambil batch acak x,y dengan shape (B,T)."""
     if split not in ("train", "val"):
         raise ValueError("split harus 'train' atau 'val'")
-    if train_data is None or val_data is None or _rng is None:
+    if train_data is None or val_data is None:
         raise RuntimeError("Data belum disiapkan. Panggil prepare_data(...) dahulu.")
 
     data = train_data if split == "train" else val_data
+    rng = _train_rng if split == "train" else _val_rng
+    if rng is None:
+        raise RuntimeError("Data belum disiapkan. Panggil prepare_data(...) dahulu.")
 
     # B posisi start acak; rentang [0, len(data)-T-1].
     jumlah_start = data.numel() - _block_size
     starts = torch.randint(
         0,
         jumlah_start,
-        ( _batch_size,),
+        (_batch_size,),
         dtype=torch.long,
-        generator=_rng,
+        generator=rng,
     )
 
     x_list = []
