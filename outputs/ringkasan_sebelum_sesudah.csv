@@ -1,0 +1,4 @@
+konfigurasi,lr,batch,epoch_total,epoch_terbaik,train_loss,val_loss,val_ppl
+sebelum: run-001 (baseline spec),3e-4,64,5,5,1.723924,1.647504,5.194
+sebelum: tuning terbaik 5 epoch,1e-3,32,5,5,1.568352,1.538674,4.6584
+sesudah: final (lanjutan),1e-3,32,15,15,1.303758,1.387842,4.0062

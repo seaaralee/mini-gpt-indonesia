@@ -1,0 +1,3 @@
+run_id,epoch,steps,lr,batch_size,train_loss,val_loss,val_ppl,waktu_detik
+tune-bs128-lr0.001,1,89,0.001,128,2.819214,2.498017,12.1584,586.3
+tune-bs128-lr0.001,2,89,0.001,128,2.457626,2.38056,10.811,500.7

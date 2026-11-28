@@ -1,0 +1,9 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+parameter = 3,264,146, device = cpu, vocab = 146, steps/epoch = 178
+[run-001] epoch   1/5 | train 2.6112 | val 2.3772 | val ppl 10.77 | 351.5s
+[run-001] epoch   2/5 | train 2.2806 | val 2.0930 | val ppl 8.11 | 344.5s
+[run-001] epoch   3/5 | train 2.0150 | val 1.8704 | val ppl 6.49 | 353.4s
+[run-001] epoch   4/5 | train 1.8401 | val 1.7243 | val ppl 5.61 | 358.3s
+[run-001] epoch   5/5 | train 1.7239 | val 1.6475 | val ppl 5.19 | 350.1s
+[run-001] selesai 1758.9s, val loss terbaik 1.6475 (ppl 5.19)
+EXIT 0

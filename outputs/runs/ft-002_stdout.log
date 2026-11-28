@@ -1,0 +1,14 @@
+fine-tune: train 1,460,738 token, val 162,305 token, proporsi <unk> 0.0418%, steps/epoch = 356
+val loss sebelum fine-tune = 1.5327 (ppl 4.63)
+[ft-002] epoch   1/10 | train 1.5052 | val 1.4753 | val ppl 4.37 | 362.2s
+[ft-002] epoch   2/10 | train 1.4630 | val 1.4644 | val ppl 4.33 | 330.9s
+[ft-002] epoch   3/10 | train 1.4260 | val 1.4451 | val ppl 4.24 | 365.3s
+[ft-002] epoch   4/10 | train 1.3944 | val 1.4380 | val ppl 4.21 | 366.1s
+[ft-002] epoch   5/10 | train 1.3733 | val 1.4193 | val ppl 4.13 | 369.4s
+[ft-002] epoch   6/10 | train 1.3681 | val 1.4024 | val ppl 4.06 | 366.3s
+[ft-002] epoch   7/10 | train 1.3423 | val 1.3919 | val ppl 4.02 | 365.8s
+[ft-002] epoch   8/10 | train 1.3278 | val 1.4024 | val ppl 4.06 | 363.2s
+[ft-002] epoch   9/10 | train 1.3236 | val 1.4006 | val ppl 4.06 | 362.6s
+[ft-002] epoch  10/10 | train 1.3038 | val 1.3878 | val ppl 4.01 | 365.7s
+[ft-002] selesai 3619.2s, val loss terbaik 1.3878 (ppl 4.01)
+EXIT 0

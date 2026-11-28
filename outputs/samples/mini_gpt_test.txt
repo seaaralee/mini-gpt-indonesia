@@ -1,0 +1,95 @@
+﻿PENGUJIAN MINI-GPT BAHASA INDONESIA
+===================================
+
+Checkpoint terbaik hasil tuning 5 epoch:
+  outputs/tuning_5ep/checkpoints/tune-bs32-lr0.001.pt
+  run_id      : tune-bs32-lr0.001 (lr 1e-3, batch 32, 5 epoch, 356 steps/epoch)
+  val loss    : 1.5387 (epoch 5), val PPL 4.66 (terbaik dari 9 kombinasi)
+
+Konfigurasi model (GPTConfig, dari checkpoint):
+  vocab_size 146, block_size 128, n_layer 4, n_head 4, n_embd 256, dropout 0.1
+  jumlah parameter 3.264.146 (sesuai run-001)
+
+Tokenizer:
+  CharTokenizer level karakter, min_freq 5, vocab_size 146
+  file vocab: outputs/tuning_5ep/vocab.json (identik dengan outputs/checkpoints/vocab.json)
+
+Dataset training: indonesian-nlp/wikipedia-id, revisi 518f9a8c7e17e058385fdb60a4f18977986759a3, 5.000 artikel
+
+Perintah:
+  python src/generate.py --ckpt outputs/tuning_5ep/checkpoints/tune-bs32-lr0.001.pt --prompt "Indonesia adalah" --prompt "Jakarta merupakan" --prompt "Presiden Republik Indonesia" --prompt "Sejarah Indonesia dimulai" --prompt "Pulau Jawa adalah" --max-new-tokens 200 --temperature 0.8 --top-k 10 --seed 42
+
+Teks di bawah ini langsung dihasilkan model (bukan simulasi). 5 prompt, masing-masing 200 token baru.
+
+HASIL GENERATE
+--------------
+PROMPT: Indonesia adalah
+OUTPUT: Indonesia adalah spesies lalat yang tergolong famili Cerambycidae. Spesies ini juga merupakan bagian dari genus Calapson, ordo Coleoptera, kelas Insecta, filum Arthropoda, dan kingdom Animalia.
+
+Larva kumbang ini bia
+
+---
+PROMPT: Jakarta merupakan
+OUTPUT: Jakarta merupakan bagian dari ordo Diptera, kelas Insecta, filum Arthropoda, dan kingdom Animalia.
+
+Selatan itu diproduksi oleh pertanian Tainassa Kalimantan Teman, Indonesia.
+
+Larva kumbang ini biasanya mengebor ke d
+
+---
+PROMPT: Presiden Republik Indonesia
+OUTPUT: Presiden Republik Indonesia.
+
+Kubang ini biasanya memerankan penari seluruh pertama kali dalam perjaan merupakan pada batang kerusakan pada batang kayu hidup atau kayu yang telah ditebang.
+
+Selatan mengikuti perkali penganitan 
+
+---
+PROMPT: Sejarah Indonesia dimulai
+OUTPUT: Sejarah Indonesia dimulai dalam paling di demonasi kecil dalam kaum ini memiliki kepada kekerja bulan, dari kalian setelah sejumlah 1985, yang berkaitan.
+
+Karena terdiri dari pertama seperti desa pertingan terkait dapat mengh
+
+---
+PROMPT: Pulau Jawa adalah
+OUTPUT: Pulau Jawa adalah sebuah batan di desa di kecamatan Kota Lubing, Indonesia.
+
+Alustus pertama kali dengan bagian dari penyelesaian yang berkaitan di antara badanya dengan dari sepanjang tahun 1999, dan komunikasi dan j
+
+
+EVALUASI KUALITAS (penilaian manual, berdasarkan teks di atas)
+--------------------------------------------------------------
+Skala: rendah / sedang / tinggi. Penilaian ini subjektif dan dibuat dari teks yang dihasilkan, bukan dari metrik otomatis.
+
+1. "Indonesia adalah"
+   - Relevansi: rendah. Kata "Indonesia" dipertahankan, tapi topiknya bergeser ke serangga (famili Cerambycidae, kumbang, lalat).
+   - Koherensi: rendah. Lalat dan kumbang muncul dalam satu paragraf tanpa hubungan.
+   - Struktur kalimat: sedang. Pola kalimat ensiklopedia benar (titik, koma, rangkaian "ordo ..., kelas ..., filum ..., kingdom ..."), tapi beberapa kata tidak bermakna ("Calapson").
+
+2. "Jakarta merupakan"
+   - Relevansi: rendah. Tidak menyebut Jakarta sebagai kota atau ibu kota. Yang muncul adalah template taksonomi.
+   - Koherensi: rendah. Kalimat "Selatan itu diproduksi oleh pertanian ..." tidak terkait dengan kalimat sebelumnya.
+   - Struktur kalimat: sedang. Susunan kalimat benar, banyak kata salah eja atau bentukan ("Tainassa", "Kalimantan Teman").
+
+3. "Presiden Republik Indonesia"
+   - Relevansi: sangat rendah. Setelah prompt langsung diberi titik, lalu topik kumbang dan kayu.
+   - Koherensi: sangat rendah.
+   - Struktur kalimat: rendah. Titik muncul tepat setelah "Indonesia", sehingga tidak ada kalimat utuh.
+
+4. "Sejarah Indonesia dimulai"
+   - Relevansi: rendah sampai sedang. Ada kata "desa", "tahun", dan angka "1985", yang mengarah ke topik sejarah, tapi tanpa peristiwa atau tokoh yang bisa diverifikasi.
+   - Koherensi: rendah. Kalimat seperti "dari kalian setelah sejumlah 1985, yang berkaitan" tidak punya makna jelas.
+   - Struktur kalimat: rendah. Banyak kata tidak bermakna ("demonasi", "kekerja", "mengh").
+
+5. "Pulau Jawa adalah"
+   - Relevansi: sedang. Muncul pola wilayah administratif Indonesia ("desa", "kecamatan", "Indonesia"), dan ini paling dekat dengan topik prompt.
+   - Koherensi: rendah. Nama "Kota Lubing" tidak dikenal, dan kalimat berikutnya lompat ke topik lain.
+   - Struktur kalimat: sedang. Kalimat pertama terbentuk baik, meski kata "batan" tidak bermakna.
+
+RINGKASAN
+- Model menghasilkan teks Bahasa Indonesia dengan ejaan dan pola kalimat ensiklopedia yang sebagian benar. Ini konsisten dengan val PPL 4.66 pada model char-level kecil.
+- Relevansi terhadap prompt rendah. Hanya prompt 5 yang relevan secara wilayah. Model belum menangkap makna, hanya pola karakter.
+- Koherensi antarkalimat rendah. Topik sering melompat (kumbang, lalat, kayu, taksonomi).
+- Fakta tidak dapat diandalkan. Nama, tahun, dan istilah sering salah atau tidak ada.
+- Penyebab yang wajar: korpus hanya 5.000 artikel (±1,6 MB), model 3,26 juta parameter, training 5 epoch (356 step × 5 epoch = 1.780 step). Model ini tidak dimaksudkan untuk menjawab pertanyaan faktual.
+

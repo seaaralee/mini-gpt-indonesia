@@ -1,0 +1,20 @@
+[tune-bs32-lr0.0001] epoch   1/2 | train 2.6524 | val 2.4080 | val ppl 11.11 | 360.9s
+[tune-bs32-lr0.0001] epoch   2/2 | train 2.3618 | val 2.2346 | val ppl 9.34 | 433.9s
+[tune-bs32-lr0.0001] selesai 794.9s, val loss terbaik 2.2346 (ppl 9.34)
+[tune-bs32-lr0.0003] epoch   1/2 | train 2.5070 | val 2.2694 | val ppl 9.67 | 430.8s
+[tune-bs32-lr0.0003] epoch   2/2 | train 2.0943 | val 1.8956 | val ppl 6.66 | 318.0s
+[tune-bs32-lr0.0003] selesai 748.9s, val loss terbaik 1.8956 (ppl 6.66)
+[tune-bs32-lr0.001] epoch   1/2 | train 2.4917 | val 2.2247 | val ppl 9.25 | 297.0s
+[tune-bs32-lr0.001] epoch   2/2 | train 2.0594 | val 1.8643 | val ppl 6.45 | 301.7s
+[tune-bs32-lr0.001] selesai 598.8s, val loss terbaik 1.8643 (ppl 6.45)
+[tune-bs64-lr0.0001] epoch   1/2 | train 2.8281 | val 2.4659 | val ppl 11.77 | 328.4s
+[tune-bs64-lr0.0001] epoch   2/2 | train 2.4405 | val 2.3800 | val ppl 10.81 | 333.5s
+[tune-bs64-lr0.0001] selesai 662.0s, val loss terbaik 2.3800 (ppl 10.81)
+[tune-bs64-lr0.0003] epoch   1/2 | train 2.6112 | val 2.3772 | val ppl 10.77 | 434.4s
+[tune-bs64-lr0.0003] epoch   2/2 | train 2.2806 | val 2.0930 | val ppl 8.11 | 431.6s
+[tune-bs64-lr0.0003] selesai 866.0s, val loss terbaik 2.0930 (ppl 8.11)
+[tune-bs64-lr0.001] epoch   1/2 | train 2.6309 | val 2.4268 | val ppl 11.32 | 425.2s
+[tune-bs64-lr0.001] epoch   2/2 | train 2.2771 | val 2.0919 | val ppl 8.10 | 330.7s
+[tune-bs64-lr0.001] selesai 755.9s, val loss terbaik 2.0919 (ppl 8.10)
+Tuning selesai. Terbaik: lr=0.001, batch=32, val ppl=6.4515
+EXIT 0

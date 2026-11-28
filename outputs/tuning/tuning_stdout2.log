@@ -1,0 +1,17 @@
+[tune-bs32-lr0.0001] sudah selesai sebelumnya, memakai tune-bs32-lr0.0001_metrics.csv
+[tune-bs32-lr0.0003] sudah selesai sebelumnya, memakai tune-bs32-lr0.0003_metrics.csv
+[tune-bs32-lr0.001] sudah selesai sebelumnya, memakai tune-bs32-lr0.001_metrics.csv
+[tune-bs64-lr0.0001] sudah selesai sebelumnya, memakai tune-bs64-lr0.0001_metrics.csv
+[tune-bs64-lr0.0003] sudah selesai sebelumnya, memakai tune-bs64-lr0.0003_metrics.csv
+[tune-bs64-lr0.001] sudah selesai sebelumnya, memakai tune-bs64-lr0.001_metrics.csv
+[tune-bs128-lr0.0001] epoch   1/2 | train 3.1101 | val 2.5837 | val ppl 13.25 | 536.8s
+[tune-bs128-lr0.0001] epoch   2/2 | train 2.5225 | val 2.4547 | val ppl 11.64 | 604.6s
+[tune-bs128-lr0.0001] selesai 1141.5s, val loss terbaik 2.4547 (ppl 11.64)
+[tune-bs128-lr0.0003] epoch   1/2 | train 2.7746 | val 2.4440 | val ppl 11.52 | 627.6s
+[tune-bs128-lr0.0003] epoch   2/2 | train 2.4144 | val 2.3470 | val ppl 10.45 | 682.1s
+[tune-bs128-lr0.0003] selesai 1309.7s, val loss terbaik 2.3470 (ppl 10.45)
+[tune-bs128-lr0.001] epoch   1/2 | train 2.8192 | val 2.4980 | val ppl 12.16 | 586.3s
+[tune-bs128-lr0.001] epoch   2/2 | train 2.4576 | val 2.3806 | val ppl 10.81 | 500.7s
+[tune-bs128-lr0.001] selesai 1087.1s, val loss terbaik 2.3806 (ppl 10.81)
+Tuning selesai. Terbaik: lr=0.001, batch=32, val ppl=6.4515
+EXIT 0

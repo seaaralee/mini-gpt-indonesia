@@ -9,3 +9,4 @@
 |---|---|---|---|---|---|---|
 | 1 | 25/11/2026 | [2026-11-25_01_setup-aturan](2026-11-25_01_setup-aturan.md) | Setup aturan & struktur repo | [Nama] | inisiasi | [isi] |
 | 2 | 25/11/2026 | [2026-11-25_02_config-dan-model](2026-11-25_02_config-dan-model.md) | `config.py`, Head, Multi-Head, FeedForward, Block, GPT, generate, review, uji overfit | [Nama] (Anggota 1) | inisiasi, pengujian, review | [isi] |
+| 3 | 27/11/2026 | [2026-11-27_03_train-finetune](2026-11-27_03_train-finetune.md) | `train.py`, `finetune.py`, `test_train.py`: custom CE, loop epoch, AdamW, clipping, validasi, checkpoint, CSV, grafik, tuning, fine-tune | [Nama] (Anggota 3) | inisiasi, debugging, pengujian, optimasi | [isi] |
