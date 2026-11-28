@@ -1,10 +1,9 @@
 # LOG INTERAKSI LLM - KELOMPOK [Nama Kelompok]
 
 - **Tanggal Sesi:** 25/11/2026
-- **Anggota & Peran:** [Nama] — Anggota 1, Prompt Engineer & Arsitektur Model
+- **Anggota & Peran:** Mutia Rani Zahra Meilani — Anggota 1, Prompt Engineer & Arsitektur Model
 - **Cakupan Sesi:** Prompt Pembuka (aturan sesi); Bagian A `config.py`; Bagian B konsep attention; Bagian C kelas `Head`; Bagian E `FeedForward` & `Block`; Bagian F kelas `GPT` (prompt terkirim 2 kali); Bagian G `generate`; Bagian D `MultiHeadAttention` (dikerjakan setelah G); Review kritis `model.py` + perbaikan 1–4; Bagian I uji overfit 1 batch. Tidak ada prompt berlabel "Bagian H".
 - **LLM yang Dipakai:** Claude (Claude app)
-- **Tautan Sesi Chat:** [DIISI KELOMPOK]
 - **Branch / Commit:** 
 - **File yang Dibuat/Diubah:** `src/config.py`, `src/model.py`, `src/test_model.py`, `logs/2026-11-25_02_config-dan-model.md`
 
@@ -59,7 +58,6 @@
   > Jika paham, jawab "siap" dan ringkas aturan di atas dalam 3 poin. Jangan menulis kode dulu."
 - **Alasan Khusus:** [DIISI KELOMPOK]
 - **Output Model:** Menjawab "Siap" dan meringkas aturan dalam 3 poin: (1) lingkup sesi (`config.py` dan `model.py`, bertahap, hanya bagian yang diminta, setiap jawaban berisi kode + penjelasan shape + cara uji); (2) batasan kode (larangan `nn.Transformer`, `nn.MultiheadAttention`, `F.scaled_dot_product_attention`, pretrained; daftar fungsi yang boleh); (3) arsitektur pre-LN, hyperparameter awal, kontrak antar file, dan log baru dibuat saat diminta. Tidak ada kode.
-- **Keputusan Kelompok:** [DIISI KELOMPOK]
 
 ### 2. TAHAP PENANGANAN EROR / DEBUGGING
 Tidak ada error.
@@ -113,7 +111,7 @@ class TrainConfig:
     dataset_revision: Optional[str] = None  # None = versi terbaru; isi commit hash agar reprodusibel
     num_articles: int = 5000
 ```
-- **Keputusan Kelompok:** [DIISI KELOMPOK]
+
 
 ### 2. TAHAP PENANGANAN EROR / DEBUGGING
 Tidak ada error.
@@ -139,7 +137,7 @@ Tidak ada error.
   4. Satu head hanya menghasilkan satu distribusi softmax per token, sedangkan H head bisa mempelajari pola relasi berbeda secara paralel dengan biaya parameter yang sama (3·C·C). Alur shape: (B,T,C) → (B,H,T,hs) → skor (B,H,T,T) → (B,T,C) → proyeksi `Linear(C,C)`. Head yang terlalu banyak membuat hs terlalu kecil.
 
   Tidak ada kode (prompt konsep).
-- **Keputusan Kelompok:** [DIISI KELOMPOK]
+
 
 ### 2. TAHAP PENANGANAN EROR / DEBUGGING
 Tidak ada error.
@@ -184,7 +182,7 @@ Tidak ada error.
         out = bobot @ v                                    # (B, T, T) @ (B, T, hs) -> (B, T, hs)
         return out
 ```
-- **Keputusan Kelompok:** [DIISI KELOMPOK]
+
 
 ### 2. TAHAP PENANGANAN EROR / DEBUGGING
 #### Error #1
@@ -253,7 +251,7 @@ class Block(nn.Module):
         x = x + self.ffwd(self.ln2(x))   # olah tiap posisi sendiri-sendiri, (B, T, C)
         return x
 ```
-- **Keputusan Kelompok:** [DIISI KELOMPOK]
+
 
 ### 2. TAHAP PENANGANAN EROR / DEBUGGING
 Tidak ada error.
@@ -304,7 +302,6 @@ Tidak ada error.
         return logits, loss
 ```
   (Versi awal memakai `.view`; diganti `.reshape` setelah review kritis, lihat bagian Review.)
-- **Keputusan Kelompok:** [DIISI KELOMPOK]
 
 ### 2. TAHAP PENANGANAN EROR / DEBUGGING
 Tidak ada error.
@@ -348,7 +345,7 @@ Tidak ada error.
             idx = torch.cat((idx, idx_next), dim=1)                    # (B, T + 1)
         return idx
 ```
-- **Keputusan Kelompok:** [DIISI KELOMPOK]
+
 
 ### 2. TAHAP PENANGANAN EROR / DEBUGGING
 Tidak ada error.
@@ -387,7 +384,7 @@ class MultiHeadAttention(nn.Module):
         out = self.dropout(out)                              # (B, T, C)
         return out
 ```
-- **Keputusan Kelompok:** [DIISI KELOMPOK]
+
 
 ### 2. TAHAP PENANGANAN EROR / DEBUGGING
 Tidak ada error.
@@ -411,7 +408,7 @@ Tidak ada error.
   2. **Komponen terlarang:** tidak ada. Catatan: `F.softmax`, `torch.topk`, `torch.multinomial`, `nn.Sequential`, dan `nn.ModuleList` tidak tercantum di daftar "boleh" pada prompt pembuka; disarankan ditambahkan ke dokumen. Catatan orisinalitas: susunan Head → MHA → FFN → Block → GPT adalah pola umum di materi pengajaran, jadi pemahaman per baris perlu disiapkan untuk presentasi.
   3. **Temuan:** (1) bug `view` pada targets non-contiguous; (2) `generate` tidak mematikan dropout; (3) belum ada test causal di level GPT; (4) mask disalin 16 kali dan ikut tersimpan di checkpoint (~1 MB); (5) loop H head (opsional); (6) `Dilewati`/`hasattr` di test tidak berguna lagi; (7) type hint perlu `Optional`.
   4. Saran perbaikan per temuan beserta alasannya. Prioritas: 1, lalu 2–3, lalu 4; nomor 5–7 boleh ditunda.
-- **Keputusan Kelompok:** [DIISI KELOMPOK]
+
 
 ### 2. TAHAP PENANGANAN EROR / DEBUGGING
 #### Error #1
