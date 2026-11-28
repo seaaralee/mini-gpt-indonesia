@@ -56,7 +56,7 @@
   > sebelum saya minta.
   >
   > Jika paham, jawab "siap" dan ringkas aturan di atas dalam 3 poin. Jangan menulis kode dulu."
-- **Alasan Khusus:** [DIISI KELOMPOK]
+- **Alasan Khusus:** Aturan proyek, arsitektur, hyperparameter, dan kontrak antar file diberikan sekali di awal supaya semua jawaban berikutnya konsisten dan tidak melanggar larangan (misalnya nn.MultiheadAttention). LLM diminta menjawab "siap" dan meringkas 3 poin untuk memastikan ia paham sebelum menulis kode. Instruksi log dimasukkan sejak awal agar dokumentasi tidak tertinggal.
 - **Output Model:** Menjawab "Siap" dan meringkas aturan dalam 3 poin: (1) lingkup sesi (`config.py` dan `model.py`, bertahap, hanya bagian yang diminta, setiap jawaban berisi kode + penjelasan shape + cara uji); (2) batasan kode (larangan `nn.Transformer`, `nn.MultiheadAttention`, `F.scaled_dot_product_attention`, pretrained; daftar fungsi yang boleh); (3) arsitektur pre-LN, hyperparameter awal, kontrak antar file, dan log baru dibuat saat diminta. Tidak ada kode.
 
 ### 2. TAHAP PENANGANAN EROR / DEBUGGING
@@ -78,7 +78,7 @@ Tidak ada error.
   > dibagi n_head. Beri contoh cara membuat dan mencetak config."
 - **Prompt lanjutan:**
   > "buat itu pada folder ini D:\vibe code\src"
-- **Alasan Khusus:** [DIISI KELOMPOK]
+- **Alasan Khusus:** Config dibuat lebih dulu karena dipakai semua file. vocab_size diberi default 0 karena baru diketahui setelah tokenizer dibuat. Validasi n_embd habis dibagi n_head diminta agar kesalahan konfigurasi langsung terdeteksi dengan pesan jelas
 - **Output Model:**
   - `GPTConfig` dengan `vocab_size=0` sebagai penanda "belum diisi". Cara mengisinya nanti: `GPTConfig(vocab_size=tokenizer.vocab_size)` atau `dataclasses.replace(cfg, vocab_size=...)`.
   - Validasi di `__post_init__` memakai `ValueError` (bukan `assert`, yang nonaktif dengan `python -O`): `n_embd % n_head == 0`, nilai positif, dan `dropout` di rentang [0, 1). Ada properti `head_size = n_embd // n_head`.
@@ -129,7 +129,7 @@ Tidak ada error.
   > 3. Bagaimana causal mask segitiga bawah mencegah model melihat token masa depan?
   >    Beri contoh matriks kecil dengan T=4.
   > 4. Kenapa memakai banyak head, bukan satu head besar?"
-- **Alasan Khusus:** [DIISI KELOMPOK]
+- **Alasan Khusus:** Konsep ditanyakan sebelum kode supaya kelompok paham alasan di balik rumus (bukan hanya menerima kode). Empat pertanyaan dipilih karena itu hal yang paling mungkin ditanyakan saat presentasi.
 - **Output Model:**
   1. Query = "informasi yang dicari", key = "label yang dimiliki", value = "isi yang dikirim". Skor `q·k` menghasilkan (B,T,T), softmax menghasilkan bobot, lalu rata-rata tertimbang dari v menghasilkan (B,T,hs). Key dan value dipisah karena kriteria pencocokan berbeda dari isi yang dikirim.
   2. Var(q·k) ≈ hs, sehingga std ≈ 8 untuk hs=64. Softmax menjadi jenuh: [8,0,−8] menghasilkan [0.9997, 0.0003, 0.0000], sedangkan setelah dibagi 8 menjadi [0.665, 0.245, 0.090]. Tanpa pembagian, attention hampir one-hot dan gradien ≈ 0.
@@ -154,7 +154,7 @@ Tidak ada error.
   > mask torch.tril yang didaftarkan sebagai buffer berukuran block_size; softmax; dropout.
   > Jelaskan perubahan shape di setiap baris. Beri test yang membuktikan bahwa mengubah token
   > di posisi t+1 tidak mengubah output di posisi t."
-- **Alasan Khusus:** [DIISI KELOMPOK]
+- **Alasan Khusus:** Dimulai dari satu head sebagai unit terkecil agar mudah diuji. Mask dijadikan buffer agar tidak ikut dilatih. Uji causal diminta karena kebocoran token masa depan adalah kesalahan paling berbahaya pada GPT dan sulit terlihat dari loss saja.
 - **Output Model:**
   - Branch baru `model/config-dan-model` dibuat sesuai aturan branch di `ketentuan/aturan-proyek.md`.
   - `Head(n_embd, head_size, block_size, dropout)` menerima angka biasa, bukan config. Mask `tril` didaftarkan dengan `register_buffer`.
@@ -203,7 +203,7 @@ ModuleNotFoundError: No module named 'torch'
 - **Prompt Perbaikan ke LLM:** (jawaban atas pertanyaan LLM "Pasang PyTorch versi CPU (~200 MB) agar test bisa saya jalankan?")
   > "Ya, pasang"
 - **Akar Masalah:** PyTorch belum terpasang di Python 3.12 maupun 3.14 di laptop. Ini masalah lingkungan, bukan kode. Sintaks `model.py` dan `test_model.py` sudah lolos `py_compile`.
-- **Analisis & Solusi Kelompok:** Memasang PyTorch versi CPU dengan `python -m pip install torch --index-url https://download.pytorch.org/whl/cpu` (terpasang `torch-2.15.0+cpu`). Setelah itu `python src/test_model.py` menghasilkan 4 test lulus. [pelajaran: DIISI KELOMPOK]
+- **Analisis & Solusi Kelompok:** Memasang PyTorch versi CPU dengan `python -m pip install torch --index-url https://download.pytorch.org/whl/cpu` (terpasang `torch-2.15.0+cpu`). Setelah itu `python src/test_model.py` menghasilkan 4 test lulus. pelajaran: Error ini bukan kesalahan kode, melainkan masalah lingkungan: PyTorch belum terpasang di versi Python yang sedang dipakai. Kami belajar bahwa sebelum menyalahkan kode, perlu dicek dulu versi Python yang aktif, karena sebuah library bisa terpasang di satu versi tetapi tidak di versi lain. Kami juga belajar bahwa sintaks kode bisa diperiksa terlebih dahulu dengan py_compile, sehingga kesalahan kode dan kesalahan lingkungan dapat dibedakan. Karena laptop yang dipakai tidak memiliki GPU, PyTorch versi CPU sudah cukup dan ukurannya jauh lebih kecil.
 
 ---
 
@@ -216,7 +216,7 @@ ModuleNotFoundError: No module named 'torch'
   > Block yang memakai pre-LayerNorm dan residual connection:
   > x = x + attn(ln1(x)); x = x + ffwd(ln2(x)).
   > Jelaskan fungsi residual connection dan LayerNorm untuk stabilitas training."
-- **Alasan Khusus:** [DIISI KELOMPOK]
+- **Alasan Khusus:** Disusun sesuai arsitektur pre-LN yang sudah ditetapkan. Penjelasan residual dan LayerNorm diminta karena keduanya menentukan kestabilan training dan perlu dipahami kelompok.
 - **Output Model:**
   - Catatan: prompt ini dikirim sebelum Bagian D. `Block` membutuhkan `MultiHeadAttention` yang belum ada, dan sesuai aturan "kerjakan hanya bagian yang diminta", LLM tidak membuatnya.
   - `FeedForward(n_embd, dropout)` bekerja per posisi: (B,T,C) → (B,T,4C) → (B,T,C).
@@ -270,7 +270,7 @@ Tidak ada error.
   > jumlah parameter. Beri test dengan input torch.randint: cek shape logits (B,T,V) dan bahwa
   > loss awal mendekati ln(vocab_size). Jelaskan kenapa nilainya seharusnya begitu."
 - **Prompt lanjutan:** prompt yang sama persis dikirim sekali lagi. LLM tidak menulis ulang kode, hanya merangkum bahwa Bagian F sudah selesai dan menanyakan apakah yang dimaksud adalah Bagian D.
-- **Alasan Khusus:** [DIISI KELOMPOK]
+- **Alasan Khusus:** Bagian perakit semua komponen. Loss awal ≈ ln(vocab_size) diminta sebagai sanity check bahwa inisialisasi dan loss benar sebelum training. Prompt terkirim dua kali, jadi jujur saja tulis bahwa pengiriman kedua tidak disengaja.
 - **Output Model:**
   - `GPT(config)` menolak `vocab_size == 0` dengan `ValueError` dan menolak `T > block_size`.
   - Inisialisasi `_init_bobot`: `Linear` dan `Embedding` diisi N(0, 0.02), bias 0, LayerNorm dibiarkan default. Fungsi `jumlah_parameter()`.
@@ -318,7 +318,7 @@ Tidak ada error.
   > bagi dengan temperature, terapkan top_k jika ada, softmax, lalu sampling dengan
   > torch.multinomial. Gunakan torch.no_grad. Jelaskan efek temperature dan top_k.
   > Beri contoh pemanggilan dan cek panjang output."
-- **Alasan Khusus:** [DIISI KELOMPOK]
+- **Alasan Khusus:** Dipisah dari kelas utama karena hanya dipakai saat inferensi. Efek temperature dan top-k ditanyakan karena menentukan kualitas teks hasil akhir. Uji dibuat dengan panjang yang melewati block_size untuk membuktikan pemotongan konteks.
 - **Output Model:**
   - `@torch.no_grad()` dipakai. `temperature <= 0` dan `top_k <= 0` ditolak.
   - Alur per langkah: `idx[:, -block_size:]` → logits (B,T',V) → posisi terakhir (B,V) / temperature → top-k (selain k teratas diisi −∞) → softmax → multinomial (B,1) → cat menjadi (B,T+1).
@@ -358,7 +358,7 @@ Tidak ada error.
 - **Jenis Prompt:** Inisiasi
 - **Prompt Kelompok:** (jawaban atas pertanyaan LLM "Kerjakan Bagian D (MultiHeadAttention) sekarang?")
   > "Ya, Bagian D"
-- **Alasan Khusus:** [DIISI KELOMPOK]
+- **Alasan Khusus:** Dikerjakan setelah G karena aturan "satu prompt satu bagian": Block sudah menunggu MHA, tapi LLM tidak membuatnya duluan. Urutannya berbeda dari rencana A sampai I, dan itu tidak apa-apa dicatat apa adanya.
 - **Output Model:**
   - `MultiHeadAttention(n_embd, n_head, block_size, dropout)` terdiri dari `nn.ModuleList` berisi H buah `Head` (hs = C/H), lalu `torch.cat` di dim=-1 menjadi (B,T,C), lalu `proj = Linear(C,C)`, lalu dropout. `n_embd` yang tidak habis dibagi `n_head` ditolak.
   - `ModuleList` dipakai (bukan list Python) agar parameter terdaftar. `proj` mencampur hasil antar head. Causal tetap terjaga karena `cat` dan `proj` bekerja per posisi.
@@ -402,7 +402,7 @@ Tidak ada error.
   > 3. Apakah ada bagian yang tidak efisien atau tidak konsisten dengan kontrak?
   > 4. Saran perbaikan beserta alasannya. Jangan tulis ulang seluruh file;
   >    tunjukkan hanya bagian yang perlu diubah."
-- **Alasan Khusus:** [DIISI KELOMPOK]
+- **Alasan Khusus:** LLM diminta menjadi reviewer kritis untuk menemukan masalah yang tidak terlihat dari uji biasa (kebocoran, komponen terlarang, efisiensi). Instruksi "jangan tulis ulang seluruh file" supaya perubahan kecil dan mudah dipahami kelompok.
 - **Output Model:**
   1. **Kebocoran:** tidak ada. Diuji di level GPT penuh (T=32, semua t), hasilnya 0 posisi bocor. Mask diberikan sebelum softmax, dropout setelah softmax aman, dan komponen lain bekerja per token. Titik rawan yang tersisa ada di luar model: pergeseran `y` di `get_batch`.
   2. **Komponen terlarang:** tidak ada. Catatan: `F.softmax`, `torch.topk`, `torch.multinomial`, `nn.Sequential`, dan `nn.ModuleList` tidak tercantum di daftar "boleh" pada prompt pembuka; disarankan ditambahkan ke dokumen. Catatan orisinalitas: susunan Head → MHA → FFN → Block → GPT adalah pola umum di materi pengajaran, jadi pemahaman per baris perlu disiapkan untuk presentasi.
@@ -425,7 +425,7 @@ RuntimeError: view size is not compatible with input tensor's size and stride (a
 - **Prompt Perbaikan ke LLM:** (jawaban atas pertanyaan LLM "Terapkan perbaikan nomor 1–4?")
   > "Ya, terapkan 1–4"
 - **Akar Masalah:** `.view()` hanya bisa dipakai pada tensor yang tersusun berurutan di memori (contiguous). `y = data[:, 1:]` (pola umum `get_batch`) tidak contiguous, sehingga perhitungan loss crash.
-- **Analisis & Solusi Kelompok:** `logits.view(...)` dan `targets.view(...)` diganti `.reshape(...)`, yang menyalin data hanya jika perlu. Ditambah `test_gpt_targets_non_contiguous`. [pelajaran: DIISI KELOMPOK]
+- **Analisis & Solusi Kelompok:** `logits.view(...)` dan `targets.view(...)` diganti `.reshape(...)`, yang menyalin data hanya jika perlu. Ditambah `test_gpt_targets_non_contiguous`. pelajaran: Error ini muncul karena .view() hanya dapat dipakai pada tensor yang tersusun berurutan di memori (contiguous), sedangkan target hasil slicing seperti data[:, 1:], yang merupakan pola umum pada get_batch, tidak memenuhi syarat itu. Kami belajar bahwa .reshape() lebih aman karena hanya menyalin data bila diperlukan. Bug ini ditemukan lewat review kritis dan bukan saat training, sehingga kami belajar bahwa memeriksa kode dengan pola data yang nyata dapat menangkap masalah sebelum proses training yang memakan waktu. Kami juga menyadari bahwa model bergantung pada bentuk tensor yang dihasilkan anggota lain, jadi kontrak antar file perlu diuji, bukan sekadar diasumsikan. Untuk mencegah kesalahan serupa, kami menambahkan uji test_gpt_targets_non_contiguous.
 
 ### 3. TAHAP OPTIMASI
 - **Prompt Optimasi:**
@@ -472,7 +472,7 @@ RuntimeError: view size is not compatible with input tensor's size and stride (a
   > yang melatih GPT selama 300 iterasi pada SATU batch data acak (torch.randint) yang sama
   > dengan AdamW lr=1e-3, lalu mencetak loss setiap 50 iterasi. Loss seharusnya turun mendekati 0.
   > Jelaskan kenapa uji overfit 1 batch penting sebelum training sungguhan."
-- **Alasan Khusus:** [DIISI KELOMPOK]
+- **Alasan Khusus:** Memisahkan bug kode dari masalah data atau hyperparameter sebelum training sungguhan yang lama. Jika model tidak bisa menghafal satu batch kecil, pasti ada bug di kode.
 - **Output Model:**
   - Skrip di blok `__main__` pada `model.py` (jalankan dengan `python src/model.py`). `config` di-import di dalam blok ini agar `import model` tidak bergantung pada `config.py`. Seed dan device diambil dari `TrainConfig`.
   - Batch dibentuk seperti `get_batch`: `data` (8, 129), `x = data[:, :-1]`, `y = data[:, 1:]`. `dropout=0.0` khusus untuk uji ini, karena yang diuji adalah kemampuan menghafal, bukan regularisasi.
