@@ -70,6 +70,12 @@ def main(argv=None) -> None:
     p.add_argument("--eval-iters", type=int, default=100)
     p.add_argument("--grad-clip", type=float, default=1.0)
     p.add_argument("--seed", type=int, default=42)
+    p.add_argument("--patience", type=int, default=None,
+                   help="early stopping: berhenti bila val loss tidak membaik N epoch")
+    p.add_argument("--run-id", type=str, default=None,
+                   help="kosong = ft-XXX berikutnya")
+    p.add_argument("--out-ckpt", type=Path, default=CHECKPOINT_DIR / "ft_ckpt.pt",
+                   help="checkpoint terbaik run ini (tidak menimpa run lain)")
     args = p.parse_args(argv)
 
     # 1. Muat checkpoint: config model, bobot, dan vocab.
@@ -116,16 +122,17 @@ def main(argv=None) -> None:
 
     # 4. Fine-tune dengan loop yang sama dengan train.py.
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.1)
-    run_id = ft_run_id_berikutnya()
+    run_id = args.run_id or ft_run_id_berikutnya()
     latih(
         model, opt, model_cfg=model_cfg, train_cfg=train_cfg, epochs=args.epochs,
         steps_per_epoch=steps, eval_iters=args.eval_iters, grad_clip=args.grad_clip,
         run_id=run_id,
         metrics_csv=RUNS_DIR / f"{run_id}_metrics.csv",
-        ckpt_path=CHECKPOINT_DIR / "ft_ckpt.pt",
+        ckpt_path=args.out_ckpt,
         vocab_path=vocab_path,
         grafik_path=OUTPUTS / f"{run_id}_loss.png",
         judul=f"{run_id} fine-tune | lr={args.lr:g} batch={batch}",
+        patience=args.patience,
     )
 
 

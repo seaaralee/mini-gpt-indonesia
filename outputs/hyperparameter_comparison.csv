@@ -1,0 +1,23 @@
+run_id,kelompok,checkpoint_awal,lr,batch_size,epoch_dijalankan,epoch_terbaik_dalam_run,epoch_terbaik_total,train_loss_terbaik,val_loss_terbaik,val_ppl_terbaik,catatan
+run-001,baseline,scratch,0.0003,64,5,5,5,1.723924,1.647504,5.194,"baseline spesifikasi arsitektur-model.md (lr 3e-4, batch 64)"
+ft-001,fine-tune,outputs/checkpoints/ckpt.pt (run-001),0.0001,64,1,1,6,1.620343,1.578016,4.8453,"1 epoch, uji integrasi pada korpus yang sama"
+ft-002,fine-tune,outputs/tuning_5ep/checkpoints/tune-bs32-lr0.001.pt,0.001,32,10,10,15,1.303758,1.387842,4.0062,"10 epoch, tanpa early stopping"
+ft-003,fine-tune,outputs/tuning_5ep/checkpoints/tune-bs32-lr0.001.pt,0.001,32,19,16,21,1.249041,1.348977,3.8535,"maks 20 epoch, early stopping patience 3 (berhenti epoch 19)"
+tune-bs128-lr0.0001,tuning-2ep,scratch,0.0001,128,2,2,2,2.522544,2.454688,11.6428,tuning 2 epoch
+tune-bs128-lr0.0003,tuning-2ep,scratch,0.0003,128,2,2,2,2.414361,2.346978,10.4539,tuning 2 epoch
+tune-bs128-lr0.001,tuning-2ep,scratch,0.001,128,2,2,2,2.457626,2.38056,10.811,tuning 2 epoch
+tune-bs32-lr0.0001,tuning-2ep,scratch,0.0001,32,2,2,2,2.361811,2.234632,9.343,tuning 2 epoch
+tune-bs32-lr0.0003,tuning-2ep,scratch,0.0003,32,2,2,2,2.094336,1.895553,6.6562,tuning 2 epoch
+tune-bs32-lr0.001,tuning-2ep,scratch,0.001,32,2,2,2,2.0594,1.864306,6.4515,tuning 2 epoch
+tune-bs64-lr0.0001,tuning-2ep,scratch,0.0001,64,2,2,2,2.440521,2.380041,10.8053,tuning 2 epoch
+tune-bs64-lr0.0003,tuning-2ep,scratch,0.0003,64,2,2,2,2.280593,2.092977,8.109,tuning 2 epoch
+tune-bs64-lr0.001,tuning-2ep,scratch,0.001,64,2,2,2,2.277145,2.091862,8.1,tuning 2 epoch
+tune-bs128-lr0.0001,tuning-5ep,scratch,0.0001,128,5,5,5,2.310872,2.224678,9.2505,tuning 5 epoch
+tune-bs128-lr0.0003,tuning-5ep,scratch,0.0003,128,5,5,5,1.925783,1.81483,6.14,tuning 5 epoch
+tune-bs128-lr0.001,tuning-5ep,scratch,0.001,128,5,5,5,1.870556,1.763931,5.8353,tuning 5 epoch
+tune-bs32-lr0.0001,tuning-5ep,scratch,0.0001,32,5,5,5,1.980933,1.879308,6.549,tuning 5 epoch
+tune-bs32-lr0.0003,tuning-5ep,scratch,0.0003,32,5,5,5,1.612974,1.553198,4.7266,tuning 5 epoch
+tune-bs32-lr0.001,tuning-5ep,scratch,0.001,32,5,5,5,1.568352,1.538674,4.6584,tuning 5 epoch
+tune-bs64-lr0.0001,tuning-5ep,scratch,0.0001,64,5,5,5,2.147462,2.038405,7.6783,tuning 5 epoch
+tune-bs64-lr0.0003,tuning-5ep,scratch,0.0003,64,5,5,5,1.723924,1.647504,5.194,tuning 5 epoch
+tune-bs64-lr0.001,tuning-5ep,scratch,0.001,64,5,5,5,1.65639,1.591939,4.9133,tuning 5 epoch

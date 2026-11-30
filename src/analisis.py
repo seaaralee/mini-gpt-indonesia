@@ -147,6 +147,125 @@ def grafik_perbandingan(tuning_csv: Path, png: Path, judul: str) -> None:
     plt.close(fig)
 
 
+# Daftar semua run beserta checkpoint awalnya. Checkpoint awal dicatat sesuai perintah
+# yang dijalankan (lihat logs/ dan outputs/*_stdout.log).
+SEMUA_RUN = [
+    # (run_id, kelompok, checkpoint awal, epoch awal, file metrik, catatan)
+    ("run-001", "baseline", "scratch", 0, "outputs/runs/run-001_metrics.csv",
+     "baseline spesifikasi arsitektur-model.md (lr 3e-4, batch 64)"),
+    ("ft-001", "fine-tune", "outputs/checkpoints/ckpt.pt (run-001)", 5,
+     "outputs/runs/ft-001_metrics.csv", "1 epoch, uji integrasi pada korpus yang sama"),
+    ("ft-002", "fine-tune", "outputs/tuning_5ep/checkpoints/tune-bs32-lr0.001.pt", 5,
+     "outputs/runs/ft-002_metrics.csv", "10 epoch, tanpa early stopping"),
+    ("ft-003", "fine-tune", "outputs/tuning_5ep/checkpoints/tune-bs32-lr0.001.pt", 5,
+     "outputs/runs/ft-003_metrics.csv", "maks 20 epoch, early stopping patience 3 (berhenti epoch 19)"),
+]
+
+
+def _ringkas_run(csv_path: Path) -> dict:
+    """Ringkasan satu run: jumlah epoch dan baris dengan val loss terendah."""
+    rows = baca_csv(csv_path)
+    terbaik = min(rows, key=lambda r: float(r["val_loss"]))
+    return {
+        "lr": float(rows[0]["lr"]),
+        "batch_size": int(rows[0]["batch_size"]),
+        "epoch_dijalankan": len(rows),
+        "epoch_terbaik": int(terbaik["epoch"]),
+        "train_loss_terbaik": float(terbaik["train_loss"]),
+        "val_loss_terbaik": float(terbaik["val_loss"]),
+        "val_ppl_terbaik": float(terbaik["val_ppl"]),
+    }
+
+
+def hyperparameter_comparison(keluaran: Path) -> list:
+    """CSV perbandingan seluruh eksperimen: baseline, tuning 2 & 5 epoch, dan fine-tune."""
+    hasil = []
+    for run_id, kelompok, ckpt_awal, epoch_awal, csv_rel, catatan in SEMUA_RUN:
+        r = _ringkas_run(ROOT / csv_rel)
+        hasil.append({
+            "run_id": run_id, "kelompok": kelompok, "checkpoint_awal": ckpt_awal,
+            "lr": r["lr"], "batch_size": r["batch_size"],
+            "epoch_dijalankan": r["epoch_dijalankan"],
+            "epoch_terbaik_dalam_run": r["epoch_terbaik"],
+            "epoch_terbaik_total": epoch_awal + r["epoch_terbaik"],
+            "train_loss_terbaik": r["train_loss_terbaik"],
+            "val_loss_terbaik": r["val_loss_terbaik"],
+            "val_ppl_terbaik": r["val_ppl_terbaik"],
+            "catatan": catatan,
+        })
+    # Tuning: 9 kombinasi per folder, dibaca dari CSV metrik masing-masing.
+    for folder, kelompok, epoch_n in (("outputs/tuning", "tuning-2ep", 2),
+                                       ("outputs/tuning_5ep", "tuning-5ep", 5)):
+        for csv_path in sorted((ROOT / folder).glob("tune-*_metrics.csv")):
+            run_id = csv_path.name.replace("_metrics.csv", "")
+            r = _ringkas_run(csv_path)
+            hasil.append({
+                "run_id": run_id, "kelompok": kelompok, "checkpoint_awal": "scratch",
+                "lr": r["lr"], "batch_size": r["batch_size"],
+                "epoch_dijalankan": r["epoch_dijalankan"],
+                "epoch_terbaik_dalam_run": r["epoch_terbaik"],
+                "epoch_terbaik_total": r["epoch_terbaik"],
+                "train_loss_terbaik": r["train_loss_terbaik"],
+                "val_loss_terbaik": r["val_loss_terbaik"],
+                "val_ppl_terbaik": r["val_ppl_terbaik"],
+                "catatan": f"tuning {epoch_n} epoch",
+            })
+    keluaran.parent.mkdir(parents=True, exist_ok=True)
+    kolom = list(hasil[0].keys())
+    with keluaran.open("w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=kolom)
+        w.writeheader()
+        w.writerows(hasil)
+    return hasil
+
+
+def grafik_loss_300dpi(csv_path: Path, png: Path, judul: str) -> dict:
+    """Grafik train vs val loss (kiri) dan val PPL (kanan), 300 DPI, penanda epoch terbaik."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    rows = baca_csv(csv_path)
+    ep = [int(r["epoch"]) for r in rows]
+    tr = [float(r["train_loss"]) for r in rows]
+    va = [float(r["val_loss"]) for r in rows]
+    ppl = [float(r["val_ppl"]) for r in rows]
+    i_best = min(range(len(va)), key=lambda i: va[i])
+    e_best = ep[i_best]
+
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(12, 4.8))
+    a1.plot(ep, tr, marker="o", ms=4, label="train loss")
+    a1.plot(ep, va, marker="s", ms=4, label="validation loss")
+    a1.axvline(e_best, color="gray", ls="--", lw=1, label=f"epoch terbaik ({e_best})")
+    a1.scatter([e_best], [va[i_best]], s=140, marker="*", color="red", zorder=5,
+               label=f"val terbaik {va[i_best]:.4f}")
+    a1.set_xlabel("epoch")
+    a1.set_ylabel("cross entropy (nats)")
+    a1.set_title("Train vs validation loss")
+    a1.set_xticks(ep)
+    a1.grid(alpha=0.3)
+    a1.legend(fontsize=8)
+
+    a2.plot(ep, ppl, marker="s", ms=4, color="tab:green", label="val perplexity")
+    a2.axvline(e_best, color="gray", ls="--", lw=1)
+    a2.scatter([e_best], [ppl[i_best]], s=140, marker="*", color="red", zorder=5,
+               label=f"PPL terbaik {ppl[i_best]:.2f}")
+    a2.set_xlabel("epoch")
+    a2.set_ylabel("perplexity")
+    a2.set_title("Validation perplexity")
+    a2.set_xticks(ep)
+    a2.grid(alpha=0.3)
+    a2.legend(fontsize=8)
+
+    fig.suptitle(judul)
+    fig.tight_layout()
+    png.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(png, dpi=300)
+    plt.close(fig)
+    return {"epoch_terbaik": e_best, "val_loss_terbaik": va[i_best],
+            "val_ppl_terbaik": ppl[i_best], "png": str(png)}
+
+
 def main(argv=None) -> None:
     p = argparse.ArgumentParser(description="Audit training Mini-GPT")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -162,6 +281,11 @@ def main(argv=None) -> None:
     perb = sub.add_parser("perbandingan", help="grafik perbandingan hyperparameter")
     perb.add_argument("--csv", type=Path, required=True)
     perb.add_argument("--png", type=Path, required=True)
+    fin = sub.add_parser("finalisasi", help="CSV perbandingan semua run + grafik 300 DPI")
+    fin.add_argument("--metrics", type=Path, required=True)
+    fin.add_argument("--png", type=Path, required=True)
+    fin.add_argument("--hyper-csv", type=Path, required=True)
+    fin.add_argument("--judul", type=str, default="")
     args = p.parse_args(argv)
     if args.cmd == "diagnosa":
         tampilkan_diagnosa(diagnosa(args.ckpt, args.iters))
@@ -172,6 +296,11 @@ def main(argv=None) -> None:
     elif args.cmd == "perbandingan":
         grafik_perbandingan(args.csv, args.png, "Perbandingan lr x batch size (5 epoch)")
         print(f"grafik: {args.png}")
+    elif args.cmd == "finalisasi":
+        hasil = hyperparameter_comparison(args.hyper_csv)
+        print(f"hyperparameter_comparison: {args.hyper_csv} ({len(hasil)} run)")
+        info = grafik_loss_300dpi(args.metrics, args.png, args.judul or args.metrics.stem)
+        print(f"grafik 300 DPI: {info}")
 
 
 if __name__ == "__main__":

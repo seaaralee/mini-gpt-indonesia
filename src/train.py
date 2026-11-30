@@ -192,7 +192,8 @@ def run_id_berikutnya(folder: Path = RUNS_DIR) -> str:
 def latih(model: GPT, optimizer: torch.optim.Optimizer, *, model_cfg: GPTConfig,
           train_cfg: TrainConfig, epochs: int, steps_per_epoch: int, eval_iters: int,
           grad_clip: float, run_id: str, metrics_csv: Path, ckpt_path: Path,
-          vocab_path: Path, grafik_path: Path | None = None, judul: str = "") -> list:
+          vocab_path: Path, grafik_path: Path | None = None, judul: str = "",
+          patience: int | None = None) -> list:
     """Melatih model selama `epochs` epoch dan mengembalikan riwayat per epoch.
 
     Satu epoch = steps_per_epoch iterasi (sekitar satu kali lewat seluruh token train,
@@ -204,6 +205,7 @@ def latih(model: GPT, optimizer: torch.optim.Optimizer, *, model_cfg: GPTConfig,
     model.to(device).train()
     history = []
     best_val = float("inf")
+    tanpa_perbaikan = 0
     mulai_total = time.time()
 
     for epoch in range(1, epochs + 1):
@@ -241,10 +243,20 @@ def latih(model: GPT, optimizer: torch.optim.Optimizer, *, model_cfg: GPTConfig,
         print(f"[{run_id}] epoch {epoch:3d}/{epochs} | train {train_loss:.4f} | "
               f"val {val_loss:.4f} | val ppl {val_ppl:.2f} | {durasi:.1f}s")
 
+        # ModelCheckpoint: hanya menimpa ckpt_path bila val loss membaik.
+        # Model yang lebih buruk tidak pernah menimpa checkpoint terbaik.
         if val_loss < best_val:
             best_val = val_loss
+            tanpa_perbaikan = 0
             simpan_checkpoint(ckpt_path, model, model_cfg, train_cfg, vocab_path,
                               epoch, val_loss, run_id)
+        else:
+            tanpa_perbaikan += 1
+            # Early stopping: berhenti bila val loss tidak membaik selama `patience` epoch.
+            if patience is not None and tanpa_perbaikan >= patience:
+                print(f"[{run_id}] early stopping di epoch {epoch}: val loss tidak membaik "
+                      f"selama {patience} epoch (terbaik {best_val:.4f})")
+                break
 
     if grafik_path is not None:
         simpan_grafik(history, grafik_path, judul or run_id)

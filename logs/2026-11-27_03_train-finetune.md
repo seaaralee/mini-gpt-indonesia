@@ -1,7 +1,7 @@
 # LOG INTERAKSI LLM - KELOMPOK [Nama Kelompok]
 
 - **Tanggal Sesi:** 27/11/2026
-- **Anggota & Peran:** Lailatur Rahmah — Anggota 3 (Training Loop & Hyperparameter Tuning)
+- **Anggota & Peran:** [Nama] — Anggota 3 (Training Loop & Hyperparameter Tuning)
 - **Cakupan Sesi:** `train.py` (custom Cross Entropy, training loop berbasis epoch, AdamW, gradient clipping, validasi, perplexity, checkpoint, CSV, grafik, tuning lr × batch size), `finetune.py` (fine-tuning dari checkpoint dengan vocab checkpoint), `test_train.py`
 - **LLM yang Dipakai:** Claude (Claude Code, model Haiku 5.5)
 - **Tautan Sesi Chat:** [isi: share link, atau nama file ekspor chat di `logs/`, mis. `2026-11-27_03_train-finetune_chat.md`]
@@ -40,6 +40,7 @@ def cross_entropy_kustom(logits: torch.Tensor, targets: torch.Tensor) -> torch.T
     return nll.mean()
 ```
 
+- **Keputusan Kelompok:** [isi: diterima apa adanya / dimodifikasi (apa & kenapa) / ditolak (kenapa)]
 
 ### 2. TAHAP PENANGANAN EROR / DEBUGGING
 
